@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shǔmo V6 — 充气运动测试</title>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 320px;background:#151515;color:#f6f6f0;font:14px/1.5 Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+#stage{position:relative;overflow:hidden;min-height:0}#view{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:12px;top:12px;background:#171717d9;padding:6px 10px;border-radius:4px;font-size:13px;font-variant-numeric:tabular-nums}#stage:fullscreen #hud,.show #hud,.show aside{display:none}#stage:fullscreen,.show{cursor:none}.show{grid-template-columns:1fr}
+aside{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;border-left:1px solid #3b3b3b}
+h1{font-size:20px;margin:0}h2{font-size:14px;margin:0 0 8px;color:#bdbdb4}p{margin:4px 0 0;color:#b8b8af;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.three{grid-template-columns:repeat(3,1fr)}
+button{font:600 13px inherit;font-family:inherit;padding:8px 6px;border-radius:5px;border:1px solid #545454;background:#303030;color:#fff;cursor:pointer}button[aria-pressed=true]{background:#d9fa32;color:#111;border-color:#d9fa32}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.range{display:grid;grid-template-columns:1fr auto;font-size:13px;margin-bottom:6px}.range b{color:#d9fa32}.range input{grid-column:1/-1;width:100%;accent-color:#d9fa32;margin:2px 0}
+button:disabled{opacity:.45;cursor:default}#preview{display:block;width:100%;margin-top:8px;border-radius:5px;background:#000}#camStatus[data-kind=error]{color:#ffb4a2}select{width:100%;margin-top:8px;padding:7px;background:#303030;color:#fff;border:1px solid #545454;border-radius:5px;font:inherit}
+.checks{display:flex;gap:14px;margin-top:8px}.checks input{accent-color:#d9fa32}
+@media(max-width:800px){body{grid-template-columns:1fr;grid-template-rows:60vh auto;height:auto}aside{border-left:0}}
+#count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:min(38vh,38vw);font-weight:800;color:#fff;text-shadow:0 4px 30px #0009}#count.flash{animation:flash .35s ease-out forwards}@keyframes flash{from{background:#fff}to{background:#fff0}}
+.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}.shot{padding:0;aspect-ratio:16/11;min-width:0;color:#777;border:2px solid transparent;overflow:hidden}.shot[aria-pressed=true]{background:#303030}.shot img{width:100%;height:100%;object-fit:cover;display:block}.wide{width:100%}.pose{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px;font-size:13px}.pose select{margin-top:6px}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" aria-label="Shǔmo 三维充气角色"></canvas><div id="hud">载入中…</div><div id="count" aria-live="assertive" hidden></div></div>
+<aside>
+  <div><h1>Shǔmo V6 充气运动测试</h1><p>V6.5 人物贴图测试。角色会穿上顾客的脸和衣服，手臂跟着人甩动，快速甩臂会变长。临时测试模型，不是最终 IP 造型。</p></div>
+  <section><h2>驱动方式</h2><div class="grid" id="modes"></div><p>鼠标跟随：左右移动控制倾斜，移到画面下半部分会下压。按住拖动可旋转视角。</p></section>
+  <section><h2>摄像头</h2><div class="grid"><button id="camStart">开启摄像头</button><button id="camStop" disabled>关闭摄像头</button></div>
+    <select id="camList" aria-label="选择摄像头" hidden></select><p id="camStatus" role="status">画面只在本机处理，不上传；只有拍照并下载时才会保存。</p><canvas id="preview" width="292" height="164" hidden aria-label="摄像头识别预览"></canvas><video id="video" playsinline muted hidden></video></section>
+  <section><h2>姿势触发</h2><div class="checks" style="margin-top:0"><label><input type="checkbox" id="gest" checked> 摆特殊姿势触发动作</label></div><div id="poses"></div><p id="poseState" role="status"></p></section>
+  <section><h2>拍照</h2><button id="capture" class="wide">拍摄一组（P）</button><div class="shots" id="gallery"></div><button id="download" class="wide" disabled>下载选中的照片</button><p id="capHint" role="status">倒数 3 秒后连拍 4 张，全屏时按 P 也能拍。</p><p>照片只暂存在这个页面里，点下载才会保存到电脑，拍下一组时清除。</p></section>
+  <section id="manual" hidden><h2>手动控制</h2></section>
+  <section><h2>视角</h2><div class="grid three"><button id="front">正面</button><button id="quarter">斜侧</button><button id="side">侧面</button></div>
+    <div class="checks"><label><input type="checkbox" id="face" checked> 官方五官</label><label><input type="checkbox" id="wire"> 模拟网格</label></div></section>
+  <section><h2>人物贴图</h2><div class="checks" style="margin-top:0;flex-wrap:wrap"><label><input type="checkbox" id="skin" checked> 穿上顾客的脸和衣服</label><label><input type="checkbox" id="faceOver"> 贴图时仍显示官方五官</label></div><p>开启摄像头后自动生效。画面只在本机显卡里使用，顾客离开后立即清除。</p></section>
+  <section><h2>运行</h2><div class="grid"><button id="pause">暂停</button><button id="reset">重置角色</button><button id="defaults">恢复默认参数</button><button id="full">投影全屏（F）</button></div><p>投影时只显示角色，按 F 或 Esc 退出。</p></section>
+  <section id="arms"><h2>手臂甩动与拉伸</h2><p id="armState"></p><div class="grid three" style="margin:8px 0"><button id="swingL">左臂 +1</button><button id="swingR">右臂 +1</button><button id="armClear">恢复长度</button></div></section>
+  <section id="track"><h2>追踪参数</h2></section>
+  <section id="params"><h2>物理参数</h2></section>
+</aside>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
