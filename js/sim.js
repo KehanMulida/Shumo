@@ -114,7 +114,7 @@ export class Sim {
       this.K0[i] = 3600 * k * (1 + head * 1.5) * (i < 2 ? 2 : 1); this.M0[i] = 330 * k * (.13 + .87 * (1 - q) ** 1.35) * (1 + head * 9) * (i < 2 ? 3 : 1);   // the bottom two joints are the blower collar
     }
     body.back = new Float64Array(nb - 1); body.reset(); this.surge = 0; this.shut = new Float64Array(nb - 1);
-    this.input = { lean: 0, torso: 0, head: 0, fwd: 0, hip: 0, crouch: 0, armL: 0, armR: 0, leak: 0, active: 0, upL: 0, foL: 0, poL: 0, upR: 0, foR: 0, poR: 0, rear: 0, scL: 0, scR: 0, scY: 0 };
+    this.input = { lean: 0, torso: 0, head: 0, fwd: 0, hip: 0, crouch: 0, armL: 0, armR: 0, leak: 0, active: 0, upL: 0, foL: 0, poL: 0, upR: 0, foR: 0, poR: 0, rear: 0, scL: 0, scR: 0, scY: 0, yaw: 0 };
     this.soft = { ...this.input };
     const na = 14, len = .47; this.armLen0 = len; this.arms = [-1, 1].map(side => {
       const bend = new Float64Array(na - 1); for (let i = 1; i < na - 1; i++) bend[i] = 1.4 / (na - 2) * (i < 8 ? 1.25 : .5);
@@ -291,7 +291,8 @@ export class Sim {
   clothStep(h, s) {
     const { C, R, P, x, p, v, F, goal, body, local, ca, cb, cl, ck } = this, n = this.count, top = C * R, press = 58 * this.volScale, damp = Math.exp(-(1.2 + P.damping * 7) * h), g = 9.8 * .35 * P.gravity;
     for (let r = 0; r <= R; r++) {
-      body.frame(this.ringS[r], F); const e = r < R ? C : 1; for (let c = 0; c < e; c++) { const i = r * C + c, j = i * 3, a = local[i * 2], b = local[i * 2 + 1]; for (let k = 0; k < 3; k++) goal[j + k] = F[k] + F[6 + k] * a + F[9 + k] * b; }
+      body.frame(this.ringS[r], F); const e = r < R ? C : 1, y = this.soft.yaw * this.hold[r], cy = Math.cos(y), sy = Math.sin(y);      // yaw: the head turns about the body's own axis (radians, + = towards screen right)
+      for (let c = 0; c < e; c++) { const i = r * C + c, j = i * 3, la = local[i * 2], lb = local[i * 2 + 1], a = la * cy + lb * sy, b = lb * cy - la * sy; for (let k = 0; k < 3; k++) goal[j + k] = F[k] + F[6 + k] * a + F[9 + k] * b; }
     }
     // Pressure acts along the current surface normal, on the rest area: stretching cannot feed back into more force.
     for (let r = 0; r < R; r++) {

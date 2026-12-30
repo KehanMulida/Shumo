@@ -89,7 +89,7 @@ new ResizeObserver(resize).observe(stage); resize();
 let last = 0, acc = 0, frames = 0, mark = 0, cost = 0, worst = 0; const DT = 1 / 60;
 function render(alpha, dt) {
   const worn = skin.update(dt, cam.live && cam.driver.present), f = shumo.face; if (f) {
-    const bare = $('faceOver').checked || worn < .5, p = source === 'camera' ? gestures.play : null, k = eyes.update(dt, p ? p.move : source === 'camera' ? null : source, p ? p.at : PRESETS[source] ? (sim.time - t0) % PRESETS[source].period : 0, p ? p.side : 1, bare, !bare || $('face').checked);
+    const bare = $('faceOver').checked || worn < .5, p = source === 'camera' ? gestures.play : null, k = eyes.update(dt, p ? p.move : source === 'camera' ? null : source, p ? p.at : PRESETS[source] ? (sim.time - t0) % PRESETS[source].period : 0, p ? p.side : 1, $('face').checked && bare);
     f.material.opacity = ($('faceOver').checked ? 1 : 1 - worn) * (1 - k); f.visible = $('face').checked && f.material.opacity > .01; }   // the customer's own face replaces the drawn one
   shumo.update(alpha, dt); controls.update(); renderer.render(scene, camera); }
 function loop(now) {

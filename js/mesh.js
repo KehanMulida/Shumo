@@ -79,18 +79,18 @@ export class ShumoMesh {
     for (let k = 0; k < 3; k++) pos[(bodyN - 1) * 3 + k] = cx[C * R * 3 + k];
     sim.arms.forEach((arm, s) => {
       const x = this['ax' + s] || (this['ax' + s] = new Float64Array(arm.x.length)); for (let i = 0; i < x.length; i++) x[i] = arm.xp[i] + (arm.x[i] - arm.xp[i]) * alpha;
-      const h = this.holes[s], o = bodyN + (SIDES * RINGS + 1) * s, len = sim.armLen0 * arm.scale, sc = arm.reach ? arm.sc : 0, plump = this['pl' + s] = (this['pl' + s] ?? 0) + (sc - (this['pl' + s] ?? 0)) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 0), thin = ARM_R * Math.pow(arm.scale, .16) * (1 + .95 * plump);     // a scratching arm is plumper, so it reads as an arm
+      const h = this.holes[s], o = bodyN + (SIDES * RINGS + 1) * s, len = sim.armLen0 * arm.scale, thin = ARM_R * Math.pow(arm.scale, .16);
       for (let k = 1; k <= RINGS; k++) {
         const loft = .11, u = k <= LOFT ? k / LOFT * loft / len : loft / len + (1 - loft / len) * (k - LOFT) / (RINGS - LOFT); arm.frame(u, F, x);
         const w = k < LOFT ? 1 - Math.sqrt(1 - (1 - k / LOFT) ** 2) : 0, end = clamp((u - .9) / .1, 0, 1), rad = thin * (1 + .55 * Math.sin(end * Math.PI * .8)) * (k === RINGS ? .75 : 1);
         for (let i = 0; i < SIDES; i++) { const c = Math.cos(h.phi[i]) * rad, q = Math.sin(h.phi[i]) * rad, j = (o + (k - 1) * SIDES + i) * 3, m = h.rim[i] * 3; for (let e = 0; e < 3; e++) { const round = F[e] + F[6 + e] * c - F[9 + e] * q; pos[j + e] = round + (pos[m + e] + (F[e] - x[e]) - round) * w; } }
       }
       const j = (o + SIDES * RINGS) * 3; for (let e = 0; e < 3; e++) pos[j + e] = F[e] + F[3 + e] * .012;
-      this.fingers && this.fingers[s].forEach(m => { const c = Math.cos(m.userData.a), q = Math.sin(m.userData.a), d = new THREE.Vector3(F[3] * c + F[6] * q, F[4] * c + F[7] * q, F[5] * c + F[8] * q); m.scale.setScalar(1 + .7 * plump); m.position.set(F[0], F[1], F[2]).addScaledVector(d, .04 * (1 + .9 * plump)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); });
+      this.fingers && this.fingers[s].forEach(m => { const c = Math.cos(m.userData.a), q = Math.sin(m.userData.a), d = new THREE.Vector3(F[3] * c + F[6] * q, F[4] * c + F[7] * q, F[5] * c + F[8] * q); m.position.set(F[0], F[1], F[2]).addScaledVector(d, .04); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); });
     });
     this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals();
     if (!this.ears) return; const b = sim.body, x = this.bx || (this.bx = new Float64Array(b.x.length)); for (let i = 0; i < x.length; i++) x[i] = b.xp[i] + (b.x[i] - b.xp[i]) * alpha; b.frame(1 - 65.5 / (BOTTOM - 62), F, x);
-    const T = new THREE.Vector3(F[3], F[4], F[5]), N = new THREE.Vector3(F[6], F[7], F[8]), B = new THREE.Vector3().crossVectors(N, T), M = new THREE.Matrix4().makeBasis(N, T, B);
+    const T = new THREE.Vector3(F[3], F[4], F[5]), N = new THREE.Vector3(F[6], F[7], F[8]).applyAxisAngle(T, sim.soft.yaw), B = new THREE.Vector3().crossVectors(N, T), M = new THREE.Matrix4().makeBasis(N, T, B);
     for (const e of this.ears) {
       const u = e.userData, r = sim.rest;
       if (u.at === undefined) { let best = 9; for (let i = C; i < C * R; i++) { const d = Math.hypot(r[i * 3] - u.x, r[i * 3 + 1] - u.y, r[i * 3 + 2]); if (d < best) { best = d; u.at = i * 3; } } }   // sewn to the nearest point of the head fabric
