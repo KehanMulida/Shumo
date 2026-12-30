@@ -28,7 +28,7 @@ button:disabled{opacity:.45;cursor:default}#preview{display:block;width:100%;mar
   <section><h2>驱动方式</h2><div class="grid" id="modes"></div><p>鼠标跟随：左右移动控制倾斜，移到画面下半部分会下压。按住拖动可旋转视角。</p></section>
   <section><h2>摄像头</h2><div class="grid"><button id="camStart">开启摄像头</button><button id="camStop" disabled>关闭摄像头</button></div>
     <select id="camList" aria-label="选择摄像头" hidden></select><p id="camStatus" role="status">画面只在本机处理，不上传；只有拍照并下载时才会保存。</p><canvas id="preview" width="292" height="164" hidden aria-label="摄像头识别预览"></canvas><video id="video" playsinline muted hidden></video></section>
-  <section><h2>姿势触发</h2><div class="checks" style="margin-top:0"><label><input type="checkbox" id="gest" checked> 摆特殊姿势触发动作</label></div><div id="poses"></div><p id="poseState" role="status"></p></section>
+  <section><h2>姿势触发</h2><div class="checks" style="margin-top:0;flex-wrap:wrap"><label><input type="checkbox" id="gest" checked> 摆特殊姿势触发动作</label><label><input type="checkbox" id="eyeMove" checked> 动作时变眼睛</label></div><div id="poses"></div><p id="poseState" role="status"></p></section>
   <section><h2>拍照</h2><button id="capture" class="wide">拍摄一组（P）</button><div class="shots" id="gallery"></div><button id="download" class="wide" disabled>下载选中的照片</button><p id="capHint" role="status">倒数 3 秒后连拍 4 张，全屏时按 P 也能拍。</p><p>照片只暂存在这个页面里，点下载才会保存到电脑，拍下一组时清除。</p></section>
   <section id="manual" hidden><h2>手动控制</h2></section>
   <section><h2>视角</h2><div class="grid three"><button id="front">正面</button><button id="quarter">斜侧</button><button id="side">侧面</button></div>

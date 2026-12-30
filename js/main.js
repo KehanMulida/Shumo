@@ -6,6 +6,7 @@ import { PRESETS } from './drive.js';
 import { CameraInput } from './camera.js';
 import { TRACK } from './pose.js';
 import { PersonSkin } from './skin.js';
+import { Eyes } from './eyes.js';
 import { PhotoSet } from './photo.js';
 import { Gestures, POSES, MOVES } from './gesture.js';
 
@@ -22,11 +23,11 @@ const rim = new THREE.DirectionalLight('#e4f0ff', 1.1); rim.position.set(5, 3, -
 const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 48), new THREE.ShadowMaterial({ opacity: .2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 // Official eyes and nose, cut out of the supplied vector art (body colour made transparent).
-const art = new Image(); art.onload = () => {
+const eyes = new Eyes(), art = new Image(); art.onload = () => {
   const c = Object.assign(document.createElement('canvas'), { width: 1368, height: 2868 }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(art, 0, 0, c.width, c.height);
   const y0 = 440, d = g.getImageData(0, y0, c.width, 380), p = d.data; for (let i = 0; i < p.length; i += 4) { const a = Math.hypot(p[i] - 217, p[i + 1] - 250, p[i + 2] - 50); p[i + 3] = Math.min(p[i + 3], a * 2.2); }
   g.clearRect(0, 0, c.width, c.height); g.putImageData(d, 0, y0); g.clearRect(0, 0, 330, c.height); g.clearRect(1080, 0, 300, c.height);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; shumo.addFace(t); shumo.face.visible = $('face').checked;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; shumo.addFace(t); eyes.attach(shumo, c); shumo.face.visible = $('face').checked;
 }; art.src = 'assets/idle.svg';
 
 const TRACK0 = { ...TRACK }, cam = new CameraInput($('video'), $('preview'), (text, kind) => { $('camStatus').textContent = text; $('camStatus').dataset.kind = kind; $('camStart').disabled = cam.wanted; $('camStop').disabled = !cam.wanted; $('preview').hidden = !cam.live; });
@@ -63,6 +64,7 @@ function slider(box, obj, k, label, a, b, step, fmt = v => v.toFixed(2)) {
 for (const k in POSES) {                         // which pose starts which move
   const l = document.createElement('label'), s = document.createElement('select'); l.className = 'pose'; s.append(new Option('不触发', ''), ...Object.keys(MOVES).map(m => new Option(PRESETS[m].name, m, false, m === gestures.map[k]))); s.onchange = () => gestures.map[k] = s.value; l.append(POSES[k].name, s); $('poses').append(l);
 }
+$('eyeMove').onchange = e => { eyes.enabled = e.target.checked; };
 $('gest').onchange = e => { gestures.enabled = e.target.checked; };
 const P = sim.P;
 slider('params', P, 'follow', '动作跟随灵敏度', .2, 2, .05); slider('params', P, 'gain', '动作放大倍率', .3, 1.6, .05); slider('params', P, 'softness', '身体柔软程度', 0, 1, .02); slider('params', P, 'bending', '布料弯曲刚度', 0, 1, .02);
@@ -86,7 +88,9 @@ new ResizeObserver(resize).observe(stage); resize();
 
 let last = 0, acc = 0, frames = 0, mark = 0, cost = 0, worst = 0; const DT = 1 / 60;
 function render(alpha, dt) {
-  const worn = skin.update(dt, cam.live && cam.driver.present), f = shumo.face; if (f) { f.material.opacity = $('faceOver').checked ? 1 : 1 - worn; f.visible = $('face').checked && f.material.opacity > .01; }   // the customer's own face replaces the drawn one
+  const worn = skin.update(dt, cam.live && cam.driver.present), f = shumo.face; if (f) {
+    const bare = $('faceOver').checked || worn < .5, p = source === 'camera' ? gestures.play : null, k = eyes.update(dt, p ? p.move : source === 'camera' ? null : source, p ? p.at : PRESETS[source] ? (sim.time - t0) % PRESETS[source].period : 0, p ? p.side : 1, bare, !bare || $('face').checked);
+    f.material.opacity = ($('faceOver').checked ? 1 : 1 - worn) * (1 - k); f.visible = $('face').checked && f.material.opacity > .01; }   // the customer's own face replaces the drawn one
   shumo.update(alpha, dt); controls.update(); renderer.render(scene, camera); }
 function loop(now) {
   requestAnimationFrame(loop); if (lab.hold) return; const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (!paused) acc += dt;
@@ -96,7 +100,7 @@ function loop(now) {
 }
 const photo = new PhotoSet({ renderer, render: () => render(acc / DT, 0), gallery: $('gallery'), capture: $('capture'), save: $('download'), hint: $('capHint'), overlay: $('count') });
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'p' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) photo.shoot(); });
-export const lab = window.__lab = { photo, gestures, cam, skin, openCamera, sim, shumo, camera, controls, render, setSource, view, input, hold: false, get worst() { return worst; }, clearWorst() { worst = 0; } };
+export const lab = window.__lab = { photo, eyes, gestures, cam, skin, openCamera, sim, shumo, camera, controls, render, setSource, view, input, hold: false, get worst() { return worst; }, clearWorst() { worst = 0; } };
 const query = new URLSearchParams(location.search), preset = query.get('preset'); setSource(preset in PRESETS ? preset : 'mouse'); requestAnimationFrame(loop);
 if (query.has('show')) { document.body.classList.add('show'); keepAwake(); }   // projection window without the panel
 if (query.has('camera')) openCamera();             // unattended start for the installation

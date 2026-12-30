@@ -65,7 +65,10 @@ export class ShumoMesh {
   addFace(texture) {
     const { fc, fr, pos } = this, idx = []; for (let r = 0; r < fr - 1; r++) for (let c = 0; c < fc; c++) { const a = r * fc + c, b = r * fc + (c + 1) % fc, y = BOTTOM - pos[a * 3 + 1] / PX; if (pos[a * 3 + 2] > .02 && pos[b * 3 + 2] > .02 && y > 105 && y < 205) idx.push(a, a + fc, b, b, a + fc, b + fc); }
     const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, this.geo.attributes[k]); g.setIndex(idx);
-    this.face = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide, depthWrite: false })); this.face.frustumCulled = false; this.face.receiveShadow = true; this.group.add(this.face);
+    this.faceGeo = g; this.face = this.addDecal(texture);
+  }
+  addDecal(texture) {
+    const m = new THREE.Mesh(this.faceGeo, new THREE.MeshStandardMaterial({ map: texture, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; m.receiveShadow = true; this.group.add(m); return m;
   }
 
   update(alpha, dt) {
@@ -76,14 +79,14 @@ export class ShumoMesh {
     for (let k = 0; k < 3; k++) pos[(bodyN - 1) * 3 + k] = cx[C * R * 3 + k];
     sim.arms.forEach((arm, s) => {
       const x = this['ax' + s] || (this['ax' + s] = new Float64Array(arm.x.length)); for (let i = 0; i < x.length; i++) x[i] = arm.xp[i] + (arm.x[i] - arm.xp[i]) * alpha;
-      const h = this.holes[s], o = bodyN + (SIDES * RINGS + 1) * s, len = sim.armLen0 * arm.scale, thin = ARM_R * Math.pow(arm.scale, .16);
+      const h = this.holes[s], o = bodyN + (SIDES * RINGS + 1) * s, len = sim.armLen0 * arm.scale, sc = arm.reach ? arm.sc : 0, plump = this['pl' + s] = (this['pl' + s] ?? 0) + (sc - (this['pl' + s] ?? 0)) * (dt > 0 ? 1 - Math.exp(-dt * 12) : 0), thin = ARM_R * Math.pow(arm.scale, .16) * (1 + .95 * plump);     // a scratching arm is plumper, so it reads as an arm
       for (let k = 1; k <= RINGS; k++) {
         const loft = .11, u = k <= LOFT ? k / LOFT * loft / len : loft / len + (1 - loft / len) * (k - LOFT) / (RINGS - LOFT); arm.frame(u, F, x);
         const w = k < LOFT ? 1 - Math.sqrt(1 - (1 - k / LOFT) ** 2) : 0, end = clamp((u - .9) / .1, 0, 1), rad = thin * (1 + .55 * Math.sin(end * Math.PI * .8)) * (k === RINGS ? .75 : 1);
         for (let i = 0; i < SIDES; i++) { const c = Math.cos(h.phi[i]) * rad, q = Math.sin(h.phi[i]) * rad, j = (o + (k - 1) * SIDES + i) * 3, m = h.rim[i] * 3; for (let e = 0; e < 3; e++) { const round = F[e] + F[6 + e] * c - F[9 + e] * q; pos[j + e] = round + (pos[m + e] + (F[e] - x[e]) - round) * w; } }
       }
       const j = (o + SIDES * RINGS) * 3; for (let e = 0; e < 3; e++) pos[j + e] = F[e] + F[3 + e] * .012;
-      this.fingers && this.fingers[s].forEach(m => { const c = Math.cos(m.userData.a), q = Math.sin(m.userData.a), d = new THREE.Vector3(F[3] * c + F[6] * q, F[4] * c + F[7] * q, F[5] * c + F[8] * q); m.position.set(F[0], F[1], F[2]).addScaledVector(d, .04); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); });
+      this.fingers && this.fingers[s].forEach(m => { const c = Math.cos(m.userData.a), q = Math.sin(m.userData.a), d = new THREE.Vector3(F[3] * c + F[6] * q, F[4] * c + F[7] * q, F[5] * c + F[8] * q); m.scale.setScalar(1 + .7 * plump); m.position.set(F[0], F[1], F[2]).addScaledVector(d, .04 * (1 + .9 * plump)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); });
     });
     this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals();
     if (!this.ears) return; const b = sim.body, x = this.bx || (this.bx = new Float64Array(b.x.length)); for (let i = 0; i < x.length; i++) x[i] = b.xp[i] + (b.x[i] - b.xp[i]) * alpha; b.frame(1 - 65.5 / (BOTTOM - 62), F, x);

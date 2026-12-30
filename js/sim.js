@@ -114,7 +114,7 @@ export class Sim {
       this.K0[i] = 3600 * k * (1 + head * 1.5) * (i < 2 ? 2 : 1); this.M0[i] = 330 * k * (.13 + .87 * (1 - q) ** 1.35) * (1 + head * 9) * (i < 2 ? 3 : 1);   // the bottom two joints are the blower collar
     }
     body.back = new Float64Array(nb - 1); body.reset(); this.surge = 0; this.shut = new Float64Array(nb - 1);
-    this.input = { lean: 0, torso: 0, head: 0, fwd: 0, hip: 0, crouch: 0, armL: 0, armR: 0, leak: 0, active: 0, upL: 0, foL: 0, poL: 0, upR: 0, foR: 0, poR: 0, rear: 0, scL: 0, scR: 0 };
+    this.input = { lean: 0, torso: 0, head: 0, fwd: 0, hip: 0, crouch: 0, armL: 0, armR: 0, leak: 0, active: 0, upL: 0, foL: 0, poL: 0, upR: 0, foR: 0, poR: 0, rear: 0, scL: 0, scR: 0, scY: 0 };
     this.soft = { ...this.input };
     const na = 14, len = .47; this.armLen0 = len; this.arms = [-1, 1].map(side => {
       const bend = new Float64Array(na - 1); for (let i = 1; i < na - 1; i++) bend[i] = 1.4 / (na - 2) * (i < 8 ? 1.25 : .5);
@@ -191,12 +191,12 @@ export class Sim {
 
   // Scratching: the arm grows until the hand is tucked behind the back, with the elbow sticking out at the side.
   reachBack(a, sc, out) {
-    const { C, x } = this, r = this.ringS.findIndex(q => q > .3), col = C * 3 / 4 + a.side * 3, i = (r * C + col) * 3, m = (r * C + (col + C / 2) % C) * 3, d = Math.hypot(x[i] - x[m], x[i + 2] - x[m + 2]) || 1, bx = (x[i] - x[m]) / d, bz = (x[i + 2] - x[m + 2]) / d;
-    const busy = .12 + .88 * smooth(-.55, -.1, Math.sin(this.time * 3.1)), w = this.time * 21;      // scratches in bursts, with short rests
-    const q = [x[i] + bx * .06 + Math.sin(w * .5) * .04 * busy, x[i + 1] + Math.sin(w) * .15 * busy, x[i + 2] + bz * .06], b = a.base; let D = q.map((v, k) => v - b.o[k]); const l = Math.hypot(...D); D = D.map(v => v / l);
+    const { C, x } = this, r = this.ringS.findIndex(q => q > .3), col = C * 3 / 4 + a.side * 5, i = (r * C + col) * 3, m = (r * C + (col + C / 2) % C) * 3, d = Math.hypot(x[i] - x[m], x[i + 2] - x[m + 2]) || 1, bx = (x[i] - x[m]) / d, bz = (x[i + 2] - x[m + 2]) / d;
+    const stroke = this.soft.scY;
+    const q = [x[i] + bx * .07, x[i + 1] + stroke * .24, x[i + 2] + bz * .07], b = a.base; let D = q.map((v, k) => v - b.o[k]); const l = Math.hypot(...D); D = D.map(v => v / l);
     const p = out[0] * D[0] + out[1] * D[1] + out[2] * D[2]; let X = out.map((v, k) => v - D[k] * p); const xl = Math.hypot(...X) || 1; X = X.map(v => v / xl);
     // Most of the bend sits in the middle, as an elbow. The shape is laid out flat first, then turned so that it ends at the hand.
-    const n = a.n, bend = new Float64Array(n - 1); let sum = 0, th = 0, ex = 0, ey = 0; for (let k = 1; k < n - 1; k++) sum += bend[k] = .25 + Math.exp(-(((k / (n - 1) - .52) / .13) ** 2)) * 2; for (let k = 0; k < n - 1; k++) { th += bend[k] *= 2.05 / sum; ex += Math.cos(th); ey += Math.sin(th); }
+    const n = a.n, bend = new Float64Array(n - 1); let sum = 0, th = 0, ex = 0, ey = 0; for (let k = 1; k < n - 1; k++) sum += bend[k] = .25 + Math.exp(-(((k / (n - 1) - .52) / .13) ** 2)) * 2; for (let k = 0; k < n - 1; k++) { th += bend[k] *= 1.6 / sum; ex += Math.cos(th); ey += Math.sin(th); }
     const f = Math.atan2(ey, ex), c = Math.cos(f), s = Math.sin(f); let T = b.T.map((v, k) => v * (1 - sc) + (D[k] * c + X[k] * s) * sc); const tl = Math.hypot(...T) || 1; T = T.map(v => v / tl);
     let N = b.N.map((v, k) => v * (1 - sc) + (D[k] * s - X[k] * c) * sc); const e = N[0] * T[0] + N[1] * T[1] + N[2] * T[2]; N = N.map((v, k) => v - T[k] * e); const nl = Math.hypot(...N) || 1;
     b.T = T; b.N = N.map(v => v / nl); for (let k = 1; k < n - 1; k++) a.bend[k] = a.bend[k] * (1 - sc) + bend[k] * sc; a.reach = l * (n - 1) / Math.hypot(ex, ey) / this.armLen0; a.sc = sc;

@@ -46,6 +46,6 @@ export class Gestures {
     if (!this.play && this.pose && !this.used && !this.rest && this.held >= (POSES[this.pose].hold || HOLD) && MOVES[this.map[this.pose]]) { this.used = true; this.count++; this.play = { pose: this.pose, move: this.map[this.pose], side: this.pose === 'behind' ? this.side : 1, t: 0, k: 0 }; }
     const p = this.play; if (!p) return; const m = MOVES[p.move], on = m.loop ? p.t < m.dur - FADE || (this.pose === p.pose && !p.end) : p.t < m.dur - FADE; if (!on) p.end = true;
     p.t += dt; p.k = clamp(p.k + (p.end ? -dt : dt) / FADE, 0, 1); if (p.end && !p.k) { this.play = null; this.rest = REST; return; }
-    const pre = PRESETS[p.move], f = pre.f((m.from + p.t) % pre.period, p.side), k = p.k * p.k * (3 - 2 * p.k); for (const c in f) if (c !== 'armL' && c !== 'armR') o[c] += (f[c] - o[c]) * k;
+    const pre = PRESETS[p.move], f = pre.f(p.at = (m.from + p.t) % pre.period, p.side), k = p.k * p.k * (3 - 2 * p.k); for (const c in f) if (c !== 'armL' && c !== 'armR') o[c] += (f[c] - o[c]) * k;
   }
 }

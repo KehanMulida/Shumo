@@ -1,5 +1,7 @@
 // Camera-free inputs. Every preset is a pure function of time, so a test run is repeatable.
 const S = Math.sin, pulse = (t, a, b, e = .18) => Math.max(0, Math.min(1, (t - a) / e)) * Math.max(0, Math.min(1, (b - t) / e));
+// Scratching comes in two bursts per round, with a short rest after each.
+export const itch = t => pulse(t % 2, .05, 1.45, .15);
 export const PRESETS = {
   idle: { name: '待机', period: 8, f: () => ({ active: 0 }) },
   sway: { name: '左右摇摆', period: 5, f: t => ({ active: 1, lean: S(t * 1.257) * .9, armL: S(t * 2.5) * .5, armR: -S(t * 2.5) * .5 }) },
@@ -10,7 +12,7 @@ export const PRESETS = {
   bow: { name: '前后弯腰', period: 6, f: t => ({ active: 1, fwd: S(t * 1.047) * 1.1, armL: .5, armR: .5 }) },
   // side: which arm scratches (-1 = left of the screen). Facing the viewer, belly a little forward, weight on one hip, head
   // tilted the other way as if nothing were going on.
-  scratch: { name: '挠屁股', period: 4, f: (t, side = 1) => ({ active: 1, rear: -.22, hip: side * (.42 + .1 * S(t * 7.85)), fwd: 0, lean: 0, torso: 0, head: -side * (.13 + .05 * S(t * 1.571)), crouch: 0, scL: side < 0 ? 1 : 0, scR: side > 0 ? 1 : 0, armL: -.85, armR: -.85 }) },
+  scratch: { name: '挠屁股', period: 4, f: (t, side = 1) => ({ active: 1, rear: -.22, scY: itch(t) * S(t * 15.708), hip: side * (.42 + .13 * itch(t) * S(t * 15.708)), fwd: 0, lean: 0, torso: 0, head: -side * (.13 + .05 * S(t * 1.571)), crouch: 0, scL: side < 0 ? 1 : 0, scR: side > 0 ? 1 : 0, armL: -.85, armR: -.85 }) },
   crouch: { name: '下蹲压缩', period: 5, f: t => ({ active: 1, crouch: pulse(t, .6, 2.6, .3), lean: .1 * pulse(t, .6, 2.6), armL: .8, armR: .8 }) },
   flail: { name: '甩臂拉伸', period: 11, f: t => ({ active: t < 8 ? 1 : 0, lean: t < 8 ? .12 * S(t * 2) : 0, armL: S(t * 14) * .9, armR: t > 3 ? S(t * 14 + 1) * .9 : -.5 }), swing: t => [t < 6.5 ? Math.floor(t / .45) : 0, t > 3 && t < 6.5 ? Math.floor((t - 3) / .45) : 0] },
   collapse: { name: '漏气与重新充气', period: 7, f: t => ({ active: .4, leak: pulse(t, .8, 3, .4) * .88, lean: .12 * pulse(t, .8, 3) }) },
